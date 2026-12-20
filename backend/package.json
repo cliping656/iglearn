@@ -1,0 +1,1 @@
+{"description":"Local Instagram editor backend (replaces Supabase Edge Functions). Pure Node 22, no dependencies.","engines":{"node":">=22"},"main":"src/server.js","name":"instagram-editor-api","private":true,"scripts":{"start":"node src/server.js"},"type":"commonjs","version":"1.0.0"}

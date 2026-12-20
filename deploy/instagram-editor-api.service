@@ -1,0 +1,16 @@
+[Unit]
+Description=Instagram Editor API (local backend)
+After=network.target
+
+[Service]
+Type=simple
+User=instagram-editor
+WorkingDirectory=/opt/instagram-editor-api
+EnvironmentFile=/etc/instagram-editor/api.env
+ExecStart=/usr/bin/node /opt/instagram-editor-api/src/server.js
+Restart=always
+RestartSec=5
+Environment=TZ=Asia/Kolkata
+
+[Install]
+WantedBy=multi-user.target
