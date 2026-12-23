@@ -5,7 +5,28 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const https = require('node:https');
+const http = require('node:http');
 const { checkDevice } = require('./keys');
+
+// Undici fetch times out on this VPS for Meta CDN hosts (dual-stack DNS,
+// broken IPv6 path) while https.get with family:4 connects fine. Use it
+// for the image proxy upstream.
+function fetchUpstream(targetUrl, headers, redirects = 0) {
+  return new Promise((resolve, reject) => {
+    const lib = targetUrl.protocol === 'http:' ? http : https;
+    const req = lib.get(targetUrl, { headers, family: 4, timeout: 20000 }, (res) => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && redirects < 5) {
+        res.resume();
+        resolve(fetchUpstream(new URL(res.headers.location, targetUrl), headers, redirects + 1));
+        return;
+      }
+      resolve(res);
+    });
+    req.on('timeout', () => req.destroy(new Error('upstream_timeout')));
+    req.on('error', reject);
+  });
+}
 
 const PROXY_CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -54,12 +75,13 @@ async function igImageProxy(req, res, url) {
     };
     if (req.headers.range) fwdHeaders.Range = req.headers.range;
 
-    const upstream = await fetch(parsed.toString(), { headers: fwdHeaders });
-    if (!upstream.body || upstream.status >= 400) {
-      return json(res, 502, { error: 'Upstream fail', status: upstream.status }, PROXY_CORS);
+    const upstream = await fetchUpstream(parsed, fwdHeaders);
+    if (upstream.statusCode >= 400) {
+      upstream.resume();
+      return json(res, 502, { error: 'Upstream fail', status: upstream.statusCode }, PROXY_CORS);
     }
 
-    const upstreamCT = (upstream.headers.get('content-type') || '').toLowerCase();
+    const upstreamCT = (upstream.headers['content-type'] || '').toLowerCase();
     const p = parsed.pathname.toLowerCase();
     let contentType = upstreamCT;
     const isBadCT = !contentType || contentType.includes('octet-stream') || contentType.includes('binary');
@@ -82,20 +104,12 @@ async function igImageProxy(req, res, url) {
       'Cache-Control': 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=86400',
       'CDN-Cache-Control': 'public, max-age=86400, stale-while-revalidate=86400',
     };
-    const cl = upstream.headers.get('content-length');
-    const cr = upstream.headers.get('content-range');
+    const cl = upstream.headers['content-length'];
+    const cr = upstream.headers['content-range'];
     if (cl) headers['Content-Length'] = cl;
     if (cr) headers['Content-Range'] = cr;
-    res.writeHead(upstream.status, headers);
-    const reader = upstream.body.getReader();
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (!res.write(Buffer.from(value))) {
-        await new Promise((r) => res.once('drain', r));
-      }
-    }
-    res.end();
+    res.writeHead(upstream.statusCode, headers);
+    upstream.pipe(res);
   } catch (e) {
     if (!res.headersSent) return json(res, 500, { error: String(e) }, PROXY_CORS);
     res.end();
