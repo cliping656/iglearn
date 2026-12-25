@@ -115,7 +115,10 @@ const server = http.createServer(async (req, res) => {
       const deviceFp = String(body.device_fp || '').trim();
       const ip = String(body.ip || '').trim().slice(0, 64);
       const location = String(body.location || '').trim().slice(0, 96);
-      const ALLOWED = new Set(['LOGIN', 'LOGOUT', 'SEARCH', 'PROFILE_VIEW']);
+      const ALLOWED = new Set(['LOGIN', 'LOGOUT']);
+      if (action === 'SEARCH' || action === 'PROFILE_VIEW') {
+        return sendJson(res, 200, { ok: true, ignored: true }, SB_CORS);
+      }
       if (!ALLOWED.has(action) || !key || !deviceFp) {
         return sendJson(res, 400, { error: 'Invalid request' }, SB_CORS);
       }

@@ -272,10 +272,12 @@ async function handleUpdate(update) {
       await sendAdmins(`❌ DB Error: ${e.message}`);
       return;
     }
+    const adminName = [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') || 'Admin';
+    const adminUser = msg.from.username ? `@${msg.from.username}` : '(no username)';
     const expLine = expiresAt
       ? `📅 <b>Exp:</b> ${expDateLong(expiresAt)}`
       : '📅 <b>Exp:</b> Never (Lifetime)';
-    await sendAdmins(`✅ <b>Key Generated for [${userName}]</b>\n\n🔑 <code>${key}</code>\n⏳ <b>Duration:</b> ${duration.label}\n${expLine}\n📱 <b>Max Devices:</b> ${maxDevices}\n\n<i>Key is ready to use!</i>`);
+    await sendAdmins(`🔑🔑🔑 <b>INSTAGRAM KEY GENERATED</b> 🔑🔑🔑\n━━━━━━━━━━━━━━━━━━━━\n👑 <b>Admin:</b> ${adminName} ${adminUser}\n🆔 <b>Admin ID:</b> <code>${chatId}</code>\n👤 <b>User:</b> <b>${userName}</b>\n⏳ <b>Duration:</b> <b>${duration.label}</b>\n━━━━━━━━━━━━━━━━━━━━\n🔑 <code>${key}</code>\n${expLine}\n📱 <b>Max Devices:</b> ${maxDevices}`);
     return;
   }
 
@@ -367,10 +369,12 @@ async function handleUpdate(update) {
       await sendAdmins(`❌ Error: ${e.message}`);
       return;
     }
+    const adminName = [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') || 'Admin';
+    const adminUser = msg.from.username ? `@${msg.from.username}` : '(no username)';
     const expLine = existing.expires_at
       ? `📅 Expiry: ${expDateLong(existing.expires_at)}`
       : '📅 Expiry: Lifetime';
-    await sendAdmins(`🚫 <b>Key Revoked!</b>\n\n🔑 <code>${targetKey}</code>\n👤 ${existing.label}\n${expLine}\n\n<i>This key is now deactivated.</i>`);
+    await sendAdmins(`🚫🚫🚫 <b>INSTAGRAM KEY REVOKED</b> 🚫🚫🚫\n━━━━━━━━━━━━━━━━━━━━\n👑 <b>Admin:</b> ${adminName} ${adminUser}\n🆔 <b>Admin ID:</b> <code>${chatId}</code>\n👤 <b>User:</b> <b>${existing.label}</b>\n━━━━━━━━━━━━━━━━━━━━\n🔑 <code>${targetKey}</code>\n${expLine}\n\n<i>This key is now deactivated.</i>`);
     return;
   }
 
